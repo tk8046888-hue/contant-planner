@@ -10,8 +10,10 @@ const errors=[]
 async function run(edition){
  const config=JSON.parse(fs.readFileSync('vercel.'+edition+'.json','utf8'))
  build(edition)
+ const base=edition==='buyer'?'/contant-planner':''
  const server=http.createServer((req,res)=>{
-  const path=req.url==='/'?'/index.html':req.url
+  if(!req.url.startsWith(base+'/')){res.writeHead(404).end();return}
+  const path=req.url===base+'/'?'/index.html':req.url.slice(base.length)
   if(!/^\/[\w.-]+$/.test(path)||!fs.existsSync(config.outputDirectory+path)){res.writeHead(404);res.end();return}
   const type={'.html':'text/html; charset=utf-8','.js':'application/javascript','.png':'image/png','.webmanifest':'application/manifest+json'}[extname(path)]
   for(const h of config.headers[0].headers)res.setHeader(h.key,h.value)
@@ -27,7 +29,7 @@ async function run(edition){
  page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,150))})
  let alerts=[]
  page.on('dialog',async d=>{alerts.push(d.message());await d.accept()})
- await page.goto('http://127.0.0.1:'+server.address().port)
+ await page.goto('http://127.0.0.1:'+server.address().port+base+'/')
  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
  await page.waitForSelector('h1')
  await page.evaluate(()=>go(7))
